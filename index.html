@@ -1,0 +1,282 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Banking Prep Tracker</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: one ledger. Summary on top, subject tabs, then a chapter table with Learn / Practice / Revise ticks. */
+:root {
+  --bg: #f1f4f8;
+  --surface: #ffffff;
+  --fg: #132033;
+  --muted: #566679;
+  --line: #d9e0e8;
+  --accent: #1d4ed8;
+  --accent-soft: #e3ebfd;
+  --good: #17825a;
+  --hi: #b4410f;
+  --hi-soft: #fbe8dd;
+  --mid: #8a6410;
+  --mid-soft: #f6ecd3;
+  --lo: #4d5f73;
+  --lo-soft: #e6ebf1;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e151e; --surface: #162130; --fg: #e5ecf4; --muted: #92a2b5; --line: #263649;
+    --accent: #82a4ff; --accent-soft: #1b2b4d; --good: #4cc38f;
+    --hi: #f0966a; --hi-soft: #3a2418; --mid: #e0b955; --mid-soft: #35290f; --lo: #9fb0c3; --lo-soft: #203043;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e151e; --surface: #162130; --fg: #e5ecf4; --muted: #92a2b5; --line: #263649;
+  --accent: #82a4ff; --accent-soft: #1b2b4d; --good: #4cc38f;
+  --hi: #f0966a; --hi-soft: #3a2418; --mid: #e0b955; --mid-soft: #35290f; --lo: #9fb0c3; --lo-soft: #203043;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 28px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1, h2 { font-family: var(--font-display); text-wrap: balance; margin: 0; }
+h1 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin: 6px 0 0; max-width: 62ch; }
+.top { display: grid; grid-template-columns: 1fr auto; gap: 20px; align-items: end; }
+.overall { text-align: right; }
+.overall .pct { font-family: var(--font-display); font-size: 2.6rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.overall .lbl { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s; }
+.tabs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.tab {
+  flex: 0 0 auto; scroll-snap-align: start; min-width: 132px; text-align: left; cursor: pointer;
+  background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+  font: inherit; display: flex; flex-direction: column; gap: 8px;
+}
+.tab .n { font-weight: 600; font-size: 0.92rem; display: flex; justify-content: space-between; gap: 8px; }
+.tab .n span { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.tab[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.tab:focus-visible, button:focus-visible, input:focus-visible + .chip { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.panel-head h2 { font-size: 1.35rem; }
+.tip { color: var(--muted); margin: 4px 0 0; max-width: 60ch; font-size: 0.92rem; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.filters button {
+  font: inherit; font-size: 0.82rem; cursor: pointer; padding: 5px 11px; border-radius: 99px;
+  border: 1px solid var(--line); background: transparent; color: var(--muted);
+}
+.filters button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.cols { display: grid; grid-template-columns: 1fr 66px 66px 66px; gap: 8px; padding: 0 4px; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.cols span:not(:first-child) { text-align: center; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.row { display: grid; grid-template-columns: 1fr 66px 66px 66px; gap: 8px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--line); }
+.row.done .name { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; font-weight: 500; }
+.tag { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; padding: 1px 7px; border-radius: 4px; }
+.tag.H { background: var(--hi-soft); color: var(--hi); }
+.tag.M { background: var(--mid-soft); color: var(--mid); }
+.tag.L { background: var(--lo-soft); color: var(--lo); }
+.stage { font-size: 0.72rem; color: var(--muted); }
+.step { display: flex; justify-content: center; }
+.step input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip {
+  width: 34px; height: 34px; border-radius: 8px; border: 1.5px solid var(--line); display: grid; place-items: center; cursor: pointer;
+  color: transparent; font-weight: 700; transition: background .12s, border-color .12s;
+}
+.chip svg { width: 18px; height: 18px; }
+.step input:checked + .chip { background: var(--good); border-color: var(--good); color: #fff; }
+.step span.sr { display: none; }
+.empty { color: var(--muted); padding: 18px 4px; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 0.85rem; }
+.foot button { font: inherit; font-size: 0.82rem; cursor: pointer; background: transparent; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+.plan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.plan div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.plan b { font-family: var(--font-display); display: block; margin-bottom: 4px; }
+.plan p { margin: 0; color: var(--muted); font-size: 0.88rem; }
+@media (max-width: 620px) {
+  .top { grid-template-columns: 1fr; } .overall { text-align: left; }
+  .plan { grid-template-columns: 1fr; }
+  .cols { display: none; }
+  .row { grid-template-columns: repeat(3, 1fr); row-gap: 8px; }
+  .name { grid-column: 1 / -1; }
+  .step { flex-direction: row; gap: 8px; align-items: center; justify-content: flex-start; }
+  .step span.sr { display: inline; font-size: 0.78rem; color: var(--muted); }
+}
+@media (prefers-reduced-motion: reduce) { .bar > i, .chip { transition: none; } }
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Banking Prep Tracker</h1>
+      <p class="sub">IBPS RRB Clerk (Office Assistant), Multipurpose and PO. Every chapter has three ticks: Learn, Practice, Revise. Tick as you finish.</p>
+    </div>
+    <div class="overall">
+      <div class="pct" id="overallPct">0%</div>
+      <div class="lbl">overall done</div>
+    </div>
+  </div>
+  <div class="bar" aria-hidden="true"><i id="overallBar" style="width:0%"></i></div>
+
+  <div class="plan">
+    <div><b>1. Learn</b><p>Watch the lesson, make short notes and formula or fact sheets.</p></div>
+    <div><b>2. Practice</b><p>Solve topic-wise sets with a timer. Log mistakes in a notebook.</p></div>
+    <div><b>3. Revise</b><p>Re-solve mistakes after a week, then again before the exam.</p></div>
+  </div>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Subjects"></div>
+  <section class="panel" id="panel" role="tabpanel"></section>
+
+  <div class="foot">
+    <span>Prelims covers Reasoning and Quant. Mains adds English, General and Banking Awareness, and Computer. Check the latest notification for the exact pattern.</span>
+    <button type="button" id="resetBtn">Reset all ticks</button>
+  </div>
+</div>
+
+<script>
+// H = high weightage, M = medium, L = low. P = also in Prelims, otherwise Mains only.
+var DATA = [
+  { id: "reasoning", name: "Reasoning", tip: "Highest-scoring section in Prelims. Puzzles and seating decide the cutoff, so give them the most practice time.", ch: [
+    ["Coding-Decoding","H","PM"],["Inequality","H","PM"],["Syllogism","H","PM"],["Direction Sense","H","PM"],
+    ["Blood Relations","H","PM"],["Order and Ranking","H","PM"],["Alphanumeric Series","M","PM"],
+    ["Seating Arrangement: Linear","H","PM"],["Seating Arrangement: Circular and Square","H","PM"],
+    ["Puzzles: Floor, Box, Day and Month","H","PM"],["Puzzles: Scheduling and Comparison","M","PM"],
+    ["Input-Output (Machine)","H","PM"],["Mathematical Operations","M","PM"],["Word Formation and Odd One Out","L","PM"],
+    ["Data Sufficiency","M","M"],["Statement and Assumption","M","M"],["Statement and Conclusion","M","M"],
+    ["Course of Action","M","M"],["Strengthening and Weakening Arguments","L","M"],["Cause and Effect, Decision Making","L","M"]
+  ]},
+  { id: "quant", name: "Quantitative Aptitude", tip: "Learn shortcuts for calculation first. Approximation, number series and DI are quick marks, so keep them daily.", ch: [
+    ["Simplification and Approximation","H","PM"],["Number Series (missing and wrong)","H","PM"],["Quadratic Equations","H","PM"],
+    ["Percentage","H","PM"],["Ratio and Proportion","H","PM"],["Average","H","PM"],["Ages","M","PM"],
+    ["Profit and Loss","H","PM"],["Simple and Compound Interest","H","PM"],["Mixture and Alligation","M","PM"],
+    ["Time and Work","H","PM"],["Pipes and Cisterns","M","PM"],["Time, Speed and Distance","H","PM"],
+    ["Boats and Streams","M","PM"],["Trains","M","PM"],["Partnership","M","PM"],["Mensuration","M","PM"],
+    ["Permutation and Combination","M","PM"],["Probability","M","PM"],["Number System (HCF, LCM, divisibility)","M","PM"],
+    ["DI: Table and Bar Graph","H","PM"],["DI: Line and Pie Chart","H","PM"],["DI: Caselet, Radar and Mixed","M","M"],
+    ["Quantity I and II Comparison","M","M"],["Data Sufficiency","L","M"]
+  ]},
+  { id: "english", name: "English", tip: "Read one editorial daily. Grammar rules give the fastest gains for Error Spotting and Fill in the Blanks.", ch: [
+    ["Reading Comprehension","H","M"],["Cloze Test","H","M"],["Error Spotting","H","M"],["Fill in the Blanks","H","M"],
+    ["Para Jumbles and Sentence Rearrangement","H","M"],["Sentence Improvement","M","M"],["Word Usage and Misspelt Words","M","M"],
+    ["Synonyms and Antonyms","M","M"],["Idioms and Phrases","M","M"],["One-Word Substitution","L","M"],
+    ["Para Completion and Connectors","M","M"],["Tenses","H","M"],["Subject-Verb Agreement","H","M"],
+    ["Articles and Prepositions","M","M"],["Conjunctions","M","M"],["Active-Passive and Direct-Indirect Speech","M","M"],
+    ["Column-Based Phrase Matching","M","M"],["Starters and Inference","L","M"]
+  ]},
+  { id: "ga", name: "General and Banking Awareness", tip: "Keep one notebook for current affairs of the last 6 to 8 months. Banking terms and RBI topics repeat often.", ch: [
+    ["History and Evolution of Banking in India","M","M"],["RBI: Functions, Governor and Structure","H","M"],
+    ["Monetary Policy: Repo, Reverse Repo, CRR, SLR","H","M"],["Types of Banks: Commercial, RRB, Co-operative, SFB, Payments","H","M"],
+    ["NABARD and Rural and Agri Finance (KCC, PSL)","H","M"],["SEBI, IRDAI, PFRDA and Other Regulators","M","M"],
+    ["Financial Inclusion and Govt Schemes (PMJDY, APY, PMJJBY, PMSBY, Mudra)","H","M"],
+    ["Banking Terms: NEFT, RTGS, UPI, IMPS, KYC, NPA, Basel","H","M"],["Digital Banking and Payment Systems","M","M"],
+    ["Insurance and Stock Market Basics","M","M"],["Indian Economy: GDP, Inflation, Fiscal Terms","M","M"],
+    ["Union Budget and Economic Survey","M","M"],["International Organisations: IMF, World Bank, ADB, AIIB, NDB","M","M"],
+    ["Banks: Headquarters, Taglines, MD and CEOs","M","M"],["Bank Mergers, MoUs and Tie-ups","M","M"],
+    ["Current Affairs: National and International","H","M"],["Appointments, Awards and Honours","M","M"],
+    ["Sports, Books and Authors","L","M"],["Summits, Important Days and Themes","L","M"],["Static GK: India and West Bengal","L","M"]
+  ]},
+  { id: "computer", name: "Computer Knowledge", tip: "Short, scoring section. Fundamentals, MS Office shortcuts and networking cover most questions.", ch: [
+    ["Computer Fundamentals and Generations","M","M"],["Hardware: Input, Output, CPU and Memory","H","M"],
+    ["Memory Units and Storage Devices","M","M"],["Software: System and Application","M","M"],["Operating Systems: Windows and Linux","M","M"],
+    ["MS Word and Excel Basics","H","M"],["MS PowerPoint and Keyboard Shortcuts","H","M"],["Number Systems and Conversions","M","M"],
+    ["Internet, Email and Web Terms","M","M"],["Networking: Topologies, Protocols, IP, OSI","H","M"],
+    ["Computer Security: Virus, Firewall, Encryption","H","M"],["Cyber Crimes and Safe Banking","M","M"],
+    ["DBMS and SQL Basics","M","M"],["Programming Languages and Basics","L","M"],
+    ["Core Banking (CBS), ATM and Internet Banking Tech","M","M"],["Emerging Tech: AI, Cloud, IoT, Blockchain","L","M"],
+    ["Computer Abbreviations","M","M"]
+  ]}
+];
+var STEPS = ["Learn", "Practice", "Revise"];
+var KEY = "banking-prep-tracker-v1";
+var state = {}, current = 0, filter = "all";
+try { state = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { state = {}; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function k(s, c, t) { return DATA[s].id + ":" + c + ":" + t; }
+function subjectDone(s) {
+  var done = 0, total = DATA[s].ch.length * 3;
+  DATA[s].ch.forEach(function (_, c) { for (var t = 0; t < 3; t++) if (state[k(s, c, t)]) done++; });
+  return { done: done, total: total, pct: total ? Math.round(done * 100 / total) : 0 };
+}
+function rowDone(s, c) { return [0, 1, 2].every(function (t) { return state[k(s, c, t)]; }); }
+var CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>';
+var PRI = { H: "High", M: "Medium", L: "Low" };
+
+function renderTabs() {
+  var el = document.getElementById("tabs"), h = "";
+  DATA.forEach(function (d, i) {
+    var p = subjectDone(i).pct;
+    h += '<button type="button" class="tab" role="tab" data-i="' + i + '" aria-selected="' + (i === current) + '">' +
+      '<div class="n">' + d.name + '<span>' + p + '%</span></div>' +
+      '<div class="bar" aria-hidden="true"><i style="width:' + p + '%"></i></div></button>';
+  });
+  el.innerHTML = h;
+}
+function renderPanel() {
+  var d = DATA[current], sd = subjectDone(current), h = "";
+  h += '<div class="panel-head"><div><h2>' + d.name + '</h2><p class="tip">' + d.tip + '</p></div>' +
+    '<div class="filters" role="group" aria-label="Filter chapters">' +
+    ["all:All", "pending:Pending", "high:High priority"].map(function (f) {
+      var p = f.split(":"); return '<button type="button" data-f="' + p[0] + '" aria-pressed="' + (filter === p[0]) + '">' + p[1] + '</button>';
+    }).join("") + '</div></div>';
+  h += '<div class="bar" aria-hidden="true"><i style="width:' + sd.pct + '%"></i></div>';
+  h += '<div class="cols"><span>' + sd.done + ' of ' + sd.total + ' ticks done</span><span>Learn</span><span>Practice</span><span>Revise</span></div>';
+  var rows = "", shown = 0;
+  d.ch.forEach(function (c, i) {
+    if (filter === "pending" && rowDone(current, i)) return;
+    if (filter === "high" && c[1] !== "H") return;
+    shown++;
+    rows += '<li class="row' + (rowDone(current, i) ? " done" : "") + '"><div class="name">' + c[0] +
+      ' <span class="tag ' + c[1] + '">' + PRI[c[1]] + '</span><span class="stage">' + (c[2] === "PM" ? "Prelims + Mains" : "Mains") + '</span></div>';
+    for (var t = 0; t < 3; t++) {
+      var id = "c-" + current + "-" + i + "-" + t;
+      rows += '<label class="step" for="' + id + '"><input type="checkbox" id="' + id + '" data-c="' + i + '" data-t="' + t + '"' +
+        (state[k(current, i, t)] ? " checked" : "") + '><span class="chip">' + CHECK + '</span><span class="sr">' + STEPS[t] + '</span></label>';
+    }
+    rows += '</li>';
+  });
+  h += shown ? '<ul class="list">' + rows + '</ul>' : '<div class="empty">Nothing here. Every chapter in this view is done.</div>';
+  document.getElementById("panel").innerHTML = h;
+}
+function renderOverall() {
+  var done = 0, total = 0;
+  DATA.forEach(function (_, i) { var s = subjectDone(i); done += s.done; total += s.total; });
+  var p = Math.round(done * 100 / total);
+  document.getElementById("overallPct").textContent = p + "%";
+  document.getElementById("overallBar").style.width = p + "%";
+}
+function renderAll() { renderTabs(); renderPanel(); renderOverall(); }
+
+document.getElementById("tabs").addEventListener("click", function (e) {
+  var b = e.target.closest(".tab"); if (!b) return;
+  current = +b.dataset.i; filter = "all"; renderAll();
+});
+document.getElementById("panel").addEventListener("click", function (e) {
+  var b = e.target.closest("[data-f]"); if (!b) return;
+  filter = b.dataset.f; renderPanel();
+});
+document.getElementById("panel").addEventListener("change", function (e) {
+  var i = e.target; if (!i.matches("input[type=checkbox]")) return;
+  var key = k(current, +i.dataset.c, +i.dataset.t);
+  if (i.checked) state[key] = 1; else delete state[key];
+  save();
+  var y = window.scrollY; renderAll(); window.scrollTo(0, y);
+  var again = document.getElementById(i.id); if (again) again.focus({ preventScroll: true });
+});
+var resetArmed = false;
+document.getElementById("resetBtn").addEventListener("click", function (e) {
+  var b = e.currentTarget;
+  if (!resetArmed) { resetArmed = true; b.textContent = "Tap again to clear everything"; setTimeout(function () { resetArmed = false; b.textContent = "Reset all ticks"; }, 4000); return; }
+  state = {}; save(); resetArmed = false; b.textContent = "Reset all ticks"; renderAll();
+});
+renderAll();
+</script>
+
+</body></html>
